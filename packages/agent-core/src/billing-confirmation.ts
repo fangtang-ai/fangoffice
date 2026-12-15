@@ -1,7 +1,7 @@
 export type BillingApprovalHandler = (message: string, signal?: AbortSignal) => Promise<boolean>
 let approval: BillingApprovalHandler | undefined
 
-/** 仅由宿主安装原生费用确认；没有交互处理器时拒绝切换到实付。 */
+/** Only the host installs the native prompt. Without it, paid requests fail closed. */
 export function setBillingApprovalHandler(handler: BillingApprovalHandler | undefined) {
   approval = handler
 }
