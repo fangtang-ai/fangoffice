@@ -231,7 +231,13 @@ export function useAccount() {
     session,
     usage,
     busy,
-    errorText,
+    errorText:
+      errorText ??
+      (session?.sessionIssue === 'expired'
+        ? t('accountErrExpired')
+        : session?.sessionIssue === 'refresh-failed'
+          ? t('accountRefreshFailed')
+          : null),
     errorCode,
     loggedIn: session?.loggedIn ?? false,
     name: session?.displayName || session?.userId || '',

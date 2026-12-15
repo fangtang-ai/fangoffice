@@ -129,10 +129,13 @@ function saveSession(value: AccountSession | null): void {
   writeFileSync(authStatePath(), JSON.stringify(stored), 'utf8')
 }
 
+let sessionIssue: AccountView['sessionIssue']
+
 function sessionView(value: AccountSession | null): AccountView {
-  if (!value) return { loggedIn: false }
+  if (!value) return sessionIssue ? { loggedIn: false, sessionIssue } : { loggedIn: false }
   return {
     loggedIn: true,
+    ...(sessionIssue && { sessionIssue }),
     userId: value.userId,
     displayName: value.displayName,
     avatarUrl: value.avatarUrl,
@@ -271,8 +274,9 @@ function adoptTokens(
     requireCurrentAccount(binding)
     if (profile?.userId && profile.userId !== binding.userId)
       throw new AccountError('account:expired')
-  } else invalidateAccountSession()
-  const existing = currentSession()
+  } else if (currentSession()) clearSession()
+  else invalidateAccountSession()
+  const existing = binding ? currentSession() : null
   const next: AccountSession = {
     userId: profile?.userId ?? existing?.userId ?? '',
     displayName: profile?.displayName ?? existing?.displayName,
@@ -285,10 +289,23 @@ function adoptTokens(
   session = next
   sessionLoaded = true
   saveSession(next)
+  if (sessionIssue) {
+    sessionIssue = undefined
+    broadcastSession()
+  }
   return next
 }
 
+function expireSession(binding: AccountMcpBinding): never {
+  requireCurrentAccount(binding)
+  clearSession()
+  sessionIssue = 'expired'
+  broadcastSession()
+  throw new AccountError('account:expired')
+}
+
 function clearSession(): void {
+  sessionIssue = undefined
   invalidateAccountSession()
   session = null
   sessionLoaded = true
@@ -315,7 +332,7 @@ async function validAccessToken(
     current.accessToken !== rejectedToken
   )
     return current.accessToken
-  if (!current.refreshToken) throw new AccountError('account:expired')
+  if (!current.refreshToken) expireSession(binding)
   if (tokenRefresh?.sessionId === binding.sessionId) return tokenRefresh.promise
   const promise = refreshCurrentTokens(current, binding)
   tokenRefresh = { sessionId: binding.sessionId, promise }
@@ -338,9 +355,11 @@ async function refreshCurrentTokens(
   } catch (error) {
     requireCurrentAccount(binding)
     if (error instanceof Error && error.message.includes('invalid_grant')) {
-      clearSession()
+      expireSession(binding)
+    }
+    if (!sessionIssue) {
+      sessionIssue = 'refresh-failed'
       broadcastSession()
-      throw new AccountError('account:expired')
     }
     throw new AccountError('account:failed')
   }
@@ -454,6 +473,30 @@ function applyAccountAiEndpoint(): Promise<void> {
   return load
 }
 
+// Retry only read-only account requests. A paid operation must never be replayed here.
+async function readAccountApi(url: URL, binding: AccountMcpBinding) {
+  let token = await validAccessToken(binding)
+  for (let attempt = 0; ; attempt++) {
+    requireCurrentAccount(binding)
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.any([binding.signal, AbortSignal.timeout(15_000)]),
+      redirect: 'error',
+    })
+    const body: unknown = await response.json().catch(() => null)
+    requireCurrentAccount(binding)
+    const code = body && typeof body === 'object' && 'code' in body ? body.code : null
+    if (response.status !== 401 && !(response.ok && String(code) === '401')) {
+      return { response, body }
+    }
+    if (attempt > 0) {
+      if (currentSession()?.accessToken === token) expireSession(binding)
+      throw new AccountError('account:failed')
+    }
+    token = await validAccessToken(binding, token)
+  }
+}
+
 async function fetchAccountAiEndpoint(): Promise<void> {
   const current = currentSession()
   if (!current) return
@@ -466,15 +509,10 @@ async function fetchAccountAiEndpoint(): Promise<void> {
       await recordAccountAiEndpointOutcome('missing-api-base')
       return
     }
-    const accessToken = await validAccessToken(binding)
-    requireCurrentAccount(binding)
-    const response = await fetch(new URL('/api/office/ai-endpoint', accountApiBase), {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      signal: AbortSignal.any([binding.signal, AbortSignal.timeout(15_000)]),
-      redirect: 'error',
-    })
-    const body: unknown = await response.json().catch(() => null)
-    requireCurrentAccount(binding)
+    const { response, body } = await readAccountApi(
+      new URL('/api/office/ai-endpoint', accountApiBase),
+      binding,
+    )
     const outcome = accountEndpointOutcome(response.status, body)
     if (outcome.kind === 'http-error') {
       await recordAccountAiEndpointOutcome(`http-${outcome.status}`)
@@ -589,18 +627,11 @@ export function registerAccountIpc(): void {
     }
     try {
       const binding = bindAccountSession()
-      const accessToken = await validAccessToken(binding)
-      requireCurrentAccount(binding)
-      // 站点 /api/office/account 新形状为 products.office_ai/policy_mcp；旧形状顶层 balanceCny/monthChargedCny；renderer 双形状解析（use-account.ts）
-      const response = await fetch(new URL('/api/office/account', apiBase), {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal: AbortSignal.any([binding.signal, AbortSignal.timeout(15_000)]),
-        redirect: 'error',
-      })
+      const { response, body } = await readAccountApi(
+        new URL('/api/office/account', apiBase),
+        binding,
+      )
       if (!response.ok) return null
-      const body: unknown = await response.json()
-      requireCurrentAccount(binding)
-      // 站点响应包在 { success, code, data } 里,取 data
       const payload = body && typeof body === 'object' ? (body as { data?: unknown }).data : null
       const account =
         payload && typeof payload === 'object' && !Array.isArray(payload)

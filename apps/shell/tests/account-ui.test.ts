@@ -496,3 +496,30 @@ describe('account wallet UI', () => {
     for (const value of ['¥11.00', '¥10.00', '¥1.00']) expect(host.textContent).not.toContain(value)
   })
 })
+
+it('offers sign-in instead of an empty balance after expiry', async () => {
+  getAccountSession.mockResolvedValue({ loggedIn: false, sessionIssue: 'expired' })
+  await mountSettings()
+  expect(host.textContent).toContain('Session expired, please sign in again')
+  expect(host.querySelector('.set-btn.primary')?.textContent).toBe('Sign in')
+  expect(host.textContent).not.toContain('Top up')
+  expect(getAccountUsage).not.toHaveBeenCalled()
+})
+
+it('allows a manual retry after a temporary refresh error', async () => {
+  getAccountSession.mockResolvedValue({
+    loggedIn: true,
+    userId: 'account-A',
+    sessionIssue: 'refresh-failed',
+  })
+  getAccountUsage.mockResolvedValue(null)
+  await mountSettings()
+  expect(host.textContent).toContain('Could not refresh your session')
+  const retry = Array.from(host.querySelectorAll('button')).find(
+    (btn) => btn.textContent === 'Retry',
+  )
+  expect(retry).toBeDefined()
+  getAccountUsage.mockClear()
+  await act(async () => retry!.click())
+  expect(getAccountUsage).toHaveBeenCalledOnce()
+})

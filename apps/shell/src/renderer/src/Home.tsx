@@ -486,7 +486,7 @@ function AccountEntry({ account }: { account: AccountApi }) {
   return (
     <div className="account-entry" ref={menuWrapRef}>
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
-      {loggedIn ? (
+      {loggedIn && !account.session?.sessionIssue ? (
         <>
           <button
             className="account-btn"
@@ -619,7 +619,7 @@ function AccountEntry({ account }: { account: AccountApi }) {
           </span>
         </button>
       )}
-      {!loggedIn && (
+      {(!loggedIn || account.session?.sessionIssue) && (
         <button className="account-btn account-settings-btn" onClick={() => setSettingsOpen(true)}>
           {t('settings')}
         </button>
