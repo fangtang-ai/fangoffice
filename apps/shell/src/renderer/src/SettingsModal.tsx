@@ -555,7 +555,7 @@ function ManagedAiNote() {
 function AccountPane() {
   const { t } = useI18n()
   const account = useAccount()
-  if (!account.loggedIn) {
+  if (!account.loggedIn || account.session?.sessionIssue) {
     return (
       <>
         <h3 className="set-pane-title">{t('accountSection')}</h3>
@@ -563,13 +563,20 @@ function AccountPane() {
           label={t('accountSection')}
           value={account.errorText ?? t('accountSignedOut')}
           action={
-            <button
-              className="set-btn primary"
-              onClick={() => void account.login()}
-              disabled={account.busy}
-            >
-              {t('accountSignIn')}
-            </button>
+            <>
+              {account.session?.sessionIssue === 'refresh-failed' && (
+                <button className="set-btn" onClick={account.refreshUsage} disabled={account.busy}>
+                  {t('cloudRetry')}
+                </button>
+              )}
+              <button
+                className="set-btn primary"
+                onClick={() => void account.login()}
+                disabled={account.busy}
+              >
+                {t('accountSignIn')}
+              </button>
+            </>
           }
         />
         <AccountMcpSettings account={account} />

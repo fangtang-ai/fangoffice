@@ -113,8 +113,8 @@ export interface AccountProfile {
 
 function tokenError(body: unknown, status: number): Error {
   const fields = body && typeof body === 'object' ? (body as Record<string, unknown>) : undefined
-  // prefer error_description, then the bare error code (spec-minimum replies
-  // only set `error` — auth.ts keys its sign-out-on-invalid_grant off this)
+  // Logto may include a human description that omits the OAuth error code.
+  if (fields?.error === 'invalid_grant') return new Error('invalid_grant')
   const description =
     typeof fields?.error_description === 'string' && fields.error_description
       ? fields.error_description
@@ -132,6 +132,8 @@ async function postTokenForm(
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(form).toString(),
+    signal: AbortSignal.timeout(15_000),
+    redirect: 'error',
   })
   const body: unknown = await response.json().catch(() => null)
   if (!response.ok || !body || typeof body !== 'object') {

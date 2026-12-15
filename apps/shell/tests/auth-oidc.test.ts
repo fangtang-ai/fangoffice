@@ -130,7 +130,9 @@ describe('token endpoints', () => {
     expect(form.get('refresh_token')).toBe('rt-old')
 
     vi.mocked(fetchMock).mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: 'invalid_grant' }), { status: 400 }),
+      new Response(JSON.stringify({ error: 'invalid_grant', error_description: 'Grant revoked' }), {
+        status: 400,
+      }),
     )
     await expect(refreshTokens(CONFIG, 'rt-bad')).rejects.toThrow('invalid_grant')
   })

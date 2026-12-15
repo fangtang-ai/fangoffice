@@ -57,6 +57,7 @@ export interface RecentEntry {
 
 /** the account menu's view of the 方塘 account (empty = logged out / unavailable) */
 export interface AccountView {
+  sessionIssue?: 'expired' | 'refresh-failed'
   loggedIn: boolean
   userId?: string
   displayName?: string
