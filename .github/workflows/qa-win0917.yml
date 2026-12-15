@@ -1,0 +1,42 @@
+name: Windows packaged test upgrade 0917
+on:
+  push:
+    branches: [codex/qa-win-0917]
+permissions: {}
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir="D:\FT0917"
+          $app="方塘Office-Test"
+          $exe="$dir\$app.exe"
+          $profileDir="$env:APPDATA\$app"
+          $base="https://fangtang-office-updates.oss-cn-hangzhou.aliyuncs.com/test"
+          foreach($ver in @('0.9.16','0.9.17')){
+            $file="$env:RUNNER_TEMP\$ver.exe"
+            curl.exe --retry 3 -fsSL "$base/FangTangOffice-Test-Setup-$ver.exe" -o $file
+            $hash=if($ver -eq "0.9.16"){"46550d8b236c5b32cdfc9f4934e29a95f96d08cd1d0b3fd3a9d2ebde9ec03b7d"}else{"4fb3cfd7e8b94c12b6a5a23d9bf38fb4842891262ff48e36cab6c10926eea7d1"}
+            if((Get-FileHash $file).Hash -ne $hash){throw "download mismatch"}
+            $proc=Start-Process $file -ArgumentList "/S /currentuser /D=$dir" -Wait -PassThru
+            if($proc.ExitCode -ne 0){throw "installer $($proc.ExitCode)"}
+            if(!(Test-Path $exe)){Get-ChildItem $dir; throw 'missing app'}
+            $actual=(Get-Item $exe).VersionInfo.ProductVersion
+            if(!$actual.StartsWith($ver)){throw "wrong version $actual"}
+            if(!(Select-String -SimpleMatch $base "$dir\resources\app-update.yml")){throw 'wrong feed'}
+            if($ver -eq '0.9.17' -and (Get-Content "$profileDir\qa-marker") -ne 'old'){throw 'profile lost'}
+            $p=Start-Process $exe -PassThru
+            Start-Sleep 15
+            $w=Get-Process -Name $app|Where-Object MainWindowHandle -ne 0|Select-Object -First 1
+            if(!$w){throw 'window missing'}
+            Write-Host "PASS version=$actual window=$($w.MainWindowTitle) test-feed"
+            if(!(Test-Path $profileDir)){throw 'profile not created'}
+            Set-Content "$profileDir\qa-marker" old
+            $w.CloseMainWindow()
+            Start-Sleep 4
+            Get-Process -Name $app -ErrorAction SilentlyContinue|Stop-Process -Force
+            $global:LASTEXITCODE=0
+          }
