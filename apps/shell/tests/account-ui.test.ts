@@ -354,16 +354,31 @@ describe('account wallet UI', () => {
     expect(getAccountUsage).toHaveBeenCalledTimes(1)
   })
 
-  it('offers independent AI and MCP recharge actions beside the actual balances', async () => {
+  it('routes AI and MCP to the unified recharge entry beside the actual balances', async () => {
     await mountSettings()
     expect(host.textContent).toContain('¥8.00')
     expect(host.textContent).toContain('¥15.00')
 
-    await act(async () => rechargeButton('Balance').click())
+    await act(async () => rechargeButton('Shared AI balance').click())
     expect(openRecharge).toHaveBeenLastCalledWith('office_ai')
 
     await act(async () => rechargeButton('MCP balance').click())
-    expect(openRecharge).toHaveBeenLastCalledWith('policy_mcp')
+    expect(openRecharge).toHaveBeenLastCalledWith('office_ai')
+  })
+
+  it('shows the same spendable AI balance as the website while funds are reserved', async () => {
+    getAccountUsage.mockResolvedValue({
+      balanceCny: '50.00',
+      products: {
+        office_ai: { balanceCny: '50.00', availableCny: '49.50', reservedCny: '0.50' },
+        policy_mcp: { balanceCny: '15.00', walletStatus: 'open' },
+      },
+    })
+    await mountSettings()
+    expect(host.textContent).toContain('¥49.50')
+    expect(host.textContent).not.toContain('¥50.00')
+    expect(host.textContent).toContain('Office AI, knowledge Q&A, MCP')
+    expect(host.textContent).toContain('¥15.00')
   })
 
   it('clears the previous wallets immediately on an account switch and loads the new account', async () => {
@@ -422,5 +437,62 @@ describe('account wallet UI', () => {
     expect(host.textContent).toContain('¥2.00')
     expect(host.textContent).toContain('¥3.00')
     expect(host.textContent).not.toContain('¥99.00')
+  })
+  it('prefers the unified spendable amount and splits gifts from paid funds without showing an extra MCP wallet', async () => {
+    getAccountUsage.mockResolvedValue({
+      sharedWallet: {
+        availableCny: '48.75',
+        paidAvailableCny: '47.75',
+        giftAvailableCny: '1.00',
+        balanceCny: '50.00',
+        reservedCny: '1.25',
+      },
+      products: {
+        office_ai: { balanceCny: '99.00', availableCny: '98.00' },
+        policy_mcp: { balanceCny: '88.00', walletStatus: 'opened' },
+      },
+    })
+    await mountSettings()
+    expect(host.textContent).toContain('¥48.75')
+    expect(host.textContent).toContain('¥47.75')
+    expect(host.textContent).toContain('¥1.00')
+    for (const value of ['¥99.00', '¥98.00', '¥88.00', '¥50.00'])
+      expect(host.textContent).not.toContain(value)
+    expect(
+      [...host.querySelectorAll('.set-field-label')].some(
+        (row) => row.textContent === 'MCP balance',
+      ),
+    ).toBe(false)
+  })
+
+  it('does not restore old unified paid or gift balances after switching accounts while a refresh is pending', async () => {
+    getAccountUsage.mockResolvedValue({
+      sharedWallet: { availableCny: '11.00', paidAvailableCny: '10.00', giftAvailableCny: '1.00' },
+    })
+    await mountSettings()
+    let resolveOld!: (usage: AccountUsage) => void
+    getAccountUsage.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveOld = resolve
+      }),
+    )
+    await act(async () => window.dispatchEvent(new Event('focus')))
+    getAccountUsage.mockResolvedValueOnce({
+      sharedWallet: { availableCny: '22.50', paidAvailableCny: '22.00', giftAvailableCny: '0.50' },
+    })
+    await act(async () => sessionListener?.({ loggedIn: true, userId: 'account-B' }))
+    await act(async () =>
+      resolveOld({
+        sharedWallet: {
+          availableCny: '11.00',
+          paidAvailableCny: '10.00',
+          giftAvailableCny: '1.00',
+        },
+      }),
+    )
+    expect(host.textContent).toContain('¥22.50')
+    expect(host.textContent).toContain('¥22.00')
+    expect(host.textContent).toContain('¥0.50')
+    for (const value of ['¥11.00', '¥10.00', '¥1.00']) expect(host.textContent).not.toContain(value)
   })
 })

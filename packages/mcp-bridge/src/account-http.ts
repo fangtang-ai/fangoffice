@@ -1,3 +1,4 @@
+import { confirmBillingCharge } from '@genoffice/agent-core'
 export interface AccountMcpBinding {
   userId: string
   sessionId: number
@@ -124,7 +125,7 @@ async function sendAccountMcpRequest(
   headers.delete('Cookie')
   headers.delete('Proxy-Authorization')
   const signal = init?.signal ? AbortSignal.any([init.signal, binding.signal]) : binding.signal
-  const response = await globalThis.fetch(endpoint, {
+  let response = await globalThis.fetch(endpoint, {
     ...init,
     headers,
     signal,
@@ -139,6 +140,63 @@ async function sendAccountMcpRequest(
   ) {
     await response.body?.cancel()
     throw new AccountMcpError('account:untrusted-target')
+  }
+  if (
+    typeof init?.body === 'string' &&
+    response.headers.get('content-type')?.includes('application/json')
+  ) {
+    const envelope = (await response.clone().json()) as {
+      result?: { isError?: boolean; content?: Array<{ type?: string; text?: string }> }
+    }
+    if (envelope.result?.isError === true) {
+      const text =
+        envelope.result.content
+          ?.filter((item) => item.type === 'text')
+          .map((item) => item.text ?? '')
+          .join('') ?? ''
+      let problem: unknown
+      try {
+        problem = JSON.parse(text)
+      } catch {
+        problem = null
+      }
+      if (
+        problem &&
+        typeof problem === 'object' &&
+        'code' in problem &&
+        problem.code === 'billing_confirmation_required' &&
+        'message' in problem &&
+        typeof problem.message === 'string' &&
+        problem.message.startsWith('BILLING_CONFIRMATION_REQUIRED')
+      ) {
+        if (await confirmBillingCharge(problem.message, signal)) {
+          assertAccountMcpBinding(access, binding)
+          const body = JSON.parse(init.body) as {
+            params?: { _meta?: Record<string, Record<string, unknown>> }
+          }
+          const metadata = body.params?._meta?.['fang-tang.cn/billing']
+          if (!metadata) throw new AccountMcpError('account:request-failed')
+          metadata.paidBalanceConfirmed = true
+          response = await globalThis.fetch(endpoint, {
+            ...init,
+            body: JSON.stringify(body),
+            headers,
+            signal,
+            credentials: 'omit',
+            redirect: 'error',
+          })
+          assertAccountMcpBinding(access, binding)
+          if (
+            response.redirected ||
+            (response.status >= 300 && response.status < 400) ||
+            (response.url && response.url !== endpoint.href)
+          ) {
+            await response.body?.cancel()
+            throw new AccountMcpError('account:untrusted-target')
+          }
+        }
+      }
+    }
   }
   return { response, token }
 }

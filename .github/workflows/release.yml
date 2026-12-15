@@ -104,10 +104,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { platform: mac, os: macos-15 }
-          - { platform: win, os: windows-latest }
-          - { platform: linux, os: ubuntu-22.04 }
+        include: ${{ fromJSON(inputs.channel == 'test' && '[{"platform":"mac","os":"macos-15"},{"platform":"win","os":"windows-latest"}]' || '[{"platform":"mac","os":"macos-15"},{"platform":"win","os":"windows-latest"},{"platform":"linux","os":"ubuntu-22.04"}]') }}
     env:
       BUILD_DIR: ${{ github.workspace }}/dist-${{ matrix.platform }}
       FANGTANG_UPDATE_URL: https://fangtang-office-updates.oss-cn-hangzhou.aliyuncs.com/${{ github.event.inputs.channel || 'stable' }}

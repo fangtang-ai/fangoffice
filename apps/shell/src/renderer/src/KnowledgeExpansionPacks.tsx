@@ -50,8 +50,8 @@ export function KnowledgeExpansionPacks({ language }: { language: string }) {
       </header>
       <p>
         {en
-          ? 'Pay once for permanent storage. Repeated purchases add capacity. Ingestion, updates and search are included. Maximum file size: 20 MB. AI answers use Office AI separately.'
-          : '一次购买，永久增加空间；重复购买可叠加。包含入库、更新和检索，单文件最高 20 MB。AI 问答另使用 Office AI 余额。'}
+          ? 'Pay once for permanent storage. Repeated purchases add capacity. Ingestion, updates and search are included. Maximum file size: 20 MB. AI answers are billed separately to your shared balance.'
+          : '一次购买，永久增加空间；重复购买可叠加。包含入库、更新和检索，单文件最高 20 MB。使用统一余额购买空间；Office AI、知识库问答和 MCP 共用余额，分别计价。'}
       </p>
       {state === 'loading' && (
         <p role="status">{en ? 'Loading current plans…' : '正在读取当前上架套餐…'}</p>
@@ -102,8 +102,8 @@ export function KnowledgeExpansionPacks({ language }: { language: string }) {
       )}
       <p>
         {en
-          ? 'Knowledge storage is separate from Office AI, Fangtang MCP and the web writing assistant subscription.'
-          : '知识库空间与 Office AI、方塘MCP、方塘写作助手订阅分别计算，不互通。'}
+          ? 'Storage purchases add permanent capacity. Office AI, knowledge Q&A and MCP share one balance.'
+          : '知识库空间永久叠加；Office AI、知识库问答和 MCP 共用统一余额，按服务计价。'}
       </p>
     </section>
   )

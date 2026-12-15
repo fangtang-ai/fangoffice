@@ -19,6 +19,7 @@ import type { I18n, StringKey } from './locale'
 import {
   useAccount,
   accountAiPendingText,
+  accountSharedWallet,
   accountMcpBalanceText,
   accountMcpWalletOpened,
   type AccountApi,
@@ -526,7 +527,7 @@ function AccountEntry({ account }: { account: AccountApi }) {
                   {t('accountAiPending')} · {aiPending}
                 </div>
               )}
-              {(mcpOpened === false || mcpBalance !== null) && (
+              {!accountSharedWallet(usage) && (mcpOpened === false || mcpBalance !== null) && (
                 <div className="account-menu-sub">
                   {mcpOpened === false
                     ? t('accountMcpNotOpened')

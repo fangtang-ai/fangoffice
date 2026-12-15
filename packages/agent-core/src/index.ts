@@ -1,4 +1,5 @@
 export { isMcpCallContext } from './billing'
+export { setBillingApprovalHandler, confirmBillingCharge } from './billing-confirmation'
 export type {
   McpCallContext,
   McpBillingInfo,

@@ -40,11 +40,27 @@ function productUsage(usage: AccountUsage, product: string): Record<string, unkn
   return entry && typeof entry === 'object' ? (entry as Record<string, unknown>) : null
 }
 
+export function accountSharedWallet(usage: AccountUsage | null): Record<string, unknown> | null {
+  const value = usage?.sharedWallet
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : null
+}
+export function accountSharedPaidText(usage: AccountUsage | null) {
+  return fmtCny(accountSharedWallet(usage)?.paidAvailableCny)
+}
+export function accountSharedGiftText(usage: AccountUsage | null) {
+  return fmtCny(accountSharedWallet(usage)?.giftAvailableCny)
+}
+
 /** balance in ¥ from the site's usage payload; null when absent/unshaped.
  * Prefers the legacy top-level field, falls back to the AI product entry */
 export function accountBalanceCny(usage: AccountUsage | null): number | null {
   if (!usage) return null
-  return parseCny(usage.balanceCny) ?? parseCny(productUsage(usage, 'office_ai')?.balanceCny)
+  return (
+    parseCny(accountSharedWallet(usage)?.availableCny) ??
+    parseCny(productUsage(usage, 'office_ai')?.availableCny) ??
+    parseCny(usage.balanceCny) ??
+    parseCny(productUsage(usage, 'office_ai')?.balanceCny)
+  )
 }
 
 /** formatted balance ('¥12.34'), null when absent — display-only convenience */
