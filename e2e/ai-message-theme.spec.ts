@@ -52,7 +52,9 @@ for (const module of ['docs', 'sheets', 'slides', 'pdf', 'markdown']) {
           text: style.color,
           border: style.borderTopColor,
           borderStyle: style.borderTopStyle,
-          alignment: style.alignSelf,
+          rightGap:
+            element.parentElement!.getBoundingClientRect().right -
+            element.getBoundingClientRect().right,
         }
       })
       const assistant = await page.locator('.ai-msg-assistant').evaluate((element) => {
@@ -67,7 +69,7 @@ for (const module of ['docs', 'sheets', 'slides', 'pdf', 'markdown']) {
         (Math.max(luminance(user.text), luminance(user.background)) + 0.05) /
         (Math.min(luminance(user.text), luminance(user.background)) + 0.05)
       expect(contrast).toBeGreaterThanOrEqual(4.5)
-      expect(user.alignment).toBe('flex-end')
+      expect(Math.abs(user.rightGap)).toBeLessThan(1)
       expect(assistant.background).toBe('rgba(0, 0, 0, 0)')
       expect(assistant.borderStyle).toBe('none')
       await expect(page.locator('.ai-msg-user')).toBeVisible()
