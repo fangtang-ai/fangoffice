@@ -68,8 +68,8 @@ export function KnowledgeServiceWallet({
           </p>
           <p>
             {en
-              ? 'One purchase permanently adds storage. Repeated purchases add capacity. Ingestion, updates and search are included; AI answers use Office AI separately.'
-              : '一次购买永久增加空间，重复购买容量叠加；包含入库、更新和检索，AI 问答另使用 Office AI 余额。'}
+              ? 'One purchase permanently adds storage. Repeated purchases add capacity. Ingestion, updates and search are included; AI answers are billed separately to your shared balance.'
+              : '一次购买永久增加空间，重复购买容量叠加；包含入库、更新和检索，使用统一余额购买空间；Office AI、知识库问答和 MCP 共用余额，分别计价。'}
           </p>
           <ul>
             {plan.grants.map((grant, index) => (

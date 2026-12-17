@@ -46,7 +46,7 @@ it('shows all live packs with permanent/additive storage and routes to the knowl
   expect(host.textContent).toContain('512 MB')
   expect(host.textContent).toContain('1 GB')
   expect(host.textContent).toContain('永久增加空间')
-  expect(host.textContent).toContain('AI 问答另使用 Office AI 余额')
+  expect(host.textContent).toContain('Office AI、知识库问答和 MCP 共用余额，分别计价')
   expect(host.textContent).not.toMatch(/tokens|token 额度|每月|自然月/)
   expect(openRecharge).not.toHaveBeenCalled()
   await act(async () => button('前往网站选择扩容包').click())

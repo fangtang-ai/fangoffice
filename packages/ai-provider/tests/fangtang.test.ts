@@ -80,6 +80,7 @@ describe('fangtang billing proxy', () => {
     expect(headers.Authorization).toBe('Bearer logto-token')
     expect(headers['idempotency-key']).toBeTruthy()
     expect(JSON.parse(init.body as string)).toEqual({
+      billingConfirmed: true,
       capability: 'chat',
       messages: [
         { role: 'system', content: '系统提示' },

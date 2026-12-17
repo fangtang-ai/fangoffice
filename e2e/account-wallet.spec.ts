@@ -16,7 +16,7 @@ interface AccountFixture {
 
 type FixtureGlobal = typeof globalThis & { officeAccountFixture: AccountFixture }
 
-test('keeps dual wallets, recharge targets and account switches consistent through Electron IPC', async () => {
+test('keeps legacy and shared wallets, recharge targets and account switches consistent through Electron IPC', async () => {
   const launched = await launchBillingShell('account-wallet')
   const { app, page } = launched
   try {
@@ -66,7 +66,7 @@ test('keeps dual wallets, recharge targets and account switches consistent throu
     await expect(settings).toContainText('¥15.00')
 
     const balanceField = settings.locator('.set-field').filter({
-      has: page.locator('.set-field-label', { hasText: /^Balance$/ }),
+      has: page.locator('.set-field-label', { hasText: /^Shared AI balance$/ }),
     })
     const mcpField = settings.locator('.set-field').filter({
       has: page.locator('.set-field-label', { hasText: /^MCP balance$/ }),
@@ -75,11 +75,16 @@ test('keeps dual wallets, recharge targets and account switches consistent throu
     await mcpField.getByRole('button', { name: 'Top up', exact: true }).click()
     await expect
       .poll(() => app.evaluate(() => (globalThis as FixtureGlobal).officeAccountFixture.recharges))
-      .toEqual(['office_ai', 'policy_mcp'])
+      .toEqual(['office_ai', 'office_ai'])
 
     await app.evaluate(() => {
       const fixture = (globalThis as FixtureGlobal).officeAccountFixture
       fixture.usage = {
+        sharedWallet: {
+          availableCny: '43.00',
+          paidAvailableCny: '43.00',
+          giftAvailableCny: '0.00',
+        },
         products: {
           office_ai: { balanceCny: '18.00' },
           policy_mcp: { balanceCny: '25.00', walletStatus: 'open' },
@@ -100,8 +105,8 @@ test('keeps dual wallets, recharge targets and account switches consistent throu
       await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(false)
       await homeWindow.evaluate((window) => window.focus())
       await expect.poll(() => homeWindow.evaluate((window) => window.isFocused())).toBe(true)
-      await expect(settings).toContainText('¥18.00')
-      await expect(settings).toContainText('¥25.00')
+      await expect(balanceField).toContainText('¥43.00')
+      await expect(mcpField).toHaveCount(0)
     } finally {
       await rechargeWindow.evaluate((window) => window.destroy())
       await rechargeWindow.dispose()
@@ -124,7 +129,7 @@ test('keeps dual wallets, recharge targets and account switches consistent throu
     await expect(settings).toContainText('Fixture Account B')
     await expect(settings).toContainText('¥2.00')
     await expect(settings).toContainText('¥3.00')
-    await expect(settings).not.toContainText('¥18.00')
+    await expect(settings).not.toContainText('¥43.00')
     await expect(settings).not.toContainText('¥25.00')
     await page.screenshot({ path: screenshotPath('account-wallet-switched') })
 

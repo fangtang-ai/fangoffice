@@ -23,7 +23,7 @@ it('shows permanent storage without a customer token allowance', () => {
   )
   expect(html).toContain('128 MB')
   expect(html).toContain('永久有效')
-  expect(html).toContain('AI 问答另使用 Office AI 余额')
+  expect(html).toContain('Office AI、知识库问答和 MCP 共用余额，分别计价')
   expect(html).not.toMatch(/tokens|处理额度|剩余可用|钱包尚未开户/)
   expect(readKnowledgeServicePlan({ ...input, storageBytes: '1' })).toBeNull()
   expect(readKnowledgeServicePlan({ ...input, storageBytes: '-1' })).toBeNull()

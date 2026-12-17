@@ -391,7 +391,7 @@ it('sends typed billing metadata separately from tool arguments and returns trus
     expect(calls[0]?.params).toEqual({
       name: 'search',
       arguments: { query: 'business' },
-      _meta: { 'fang-tang.cn/billing': context },
+      _meta: { 'fang-tang.cn/billing': { ...context, paidBalanceConfirmed: true } },
     })
     expect(result.text).toBe('business-result')
     expect(result.billing).toEqual({

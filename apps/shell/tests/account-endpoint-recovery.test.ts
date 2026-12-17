@@ -102,11 +102,15 @@ it('recovers the account AI endpoint when usage succeeds after startup token ref
   fixture.refresh.mockRejectedValueOnce(new Error('synthetic transient failure'))
   const defaults = await startAccount()
   expect(fixture.outcomes.some((line) => line.includes('restore-failed'))).toBe(true)
-  expect(fixture.handlers.get('account:session')!()).toMatchObject({ loggedIn: true })
+  expect(fixture.handlers.get('account:session')!()).toMatchObject({
+    loggedIn: true,
+    sessionIssue: 'refresh-failed',
+  })
   expect(defaults.getAccountManagedDefaults()).toBeNull()
 
   await fixture.handlers.get('account:usage')!()
 
+  expect(fixture.handlers.get('account:session')!()).not.toHaveProperty('sessionIssue')
   expect(fixture.refresh).toHaveBeenCalledTimes(2)
   await vi.waitFor(() =>
     expect(defaults.getAccountManagedDefaults()).toMatchObject({
@@ -238,5 +242,66 @@ it('refreshes an expired token for concurrent managed requests after the endpoin
     expect(fixture.refresh).toHaveBeenCalledTimes(2)
   } finally {
     now.mockRestore()
+  }
+})
+
+it.each([200, 401])(
+  'renews on an account 401 with HTTP %i and retries the read once',
+  async (status) => {
+    fixture.session.expiresAt = Date.now() + 3600000
+    await startAccount()
+    fixture.network.mockResolvedValueOnce(Response.json({ success: false, code: 401 }, { status }))
+    await expect(fixture.handlers.get('account:usage')!()).resolves.toMatchObject({ products: {} })
+    expect(fixture.refresh).toHaveBeenCalledOnce()
+    expect(fixture.network.mock.calls.at(-1)?.[1]?.headers).toEqual({
+      Authorization: 'Bearer synthetic-fresh-token',
+    })
+  },
+)
+
+it('requests sign-in when the refreshed token is rejected without looping', async () => {
+  fixture.session.expiresAt = Date.now() + 3600000
+  await startAccount()
+  fixture.network.mockImplementation(async () => Response.json({ code: 401 }))
+  expect(await fixture.handlers.get('account:usage')!()).toBeNull()
+  expect(fixture.handlers.get('account:session')!()).toEqual({
+    loggedIn: false,
+    sessionIssue: 'expired',
+  })
+  expect(fixture.refresh).toHaveBeenCalledOnce()
+  expect(fixture.network).toHaveBeenCalledTimes(3)
+})
+
+it('distinguishes revoked refresh grants from offline startup', async () => {
+  fixture.refresh.mockRejectedValueOnce(new Error('invalid_grant'))
+  await startAccount()
+  expect(fixture.handlers.get('account:session')!()).toEqual({
+    loggedIn: false,
+    sessionIssue: 'expired',
+  })
+  expect(fixture.stored).toBe(false)
+  expect(fixture.network).not.toHaveBeenCalled()
+})
+
+it('renews before retrying rejected AI configuration', async () => {
+  fixture.session.expiresAt = Date.now() + 3600000
+  fixture.network.mockResolvedValueOnce(Response.json({ code: 401 }))
+  const defaults = await startAccount()
+  expect(defaults.getAccountManagedDefaults()).toMatchObject({ provider: 'fangtang' })
+  expect(fixture.refresh).toHaveBeenCalledOnce()
+})
+
+it('prompts for login when a stale legacy session has no refresh token', async () => {
+  const saved = fixture.session.refreshToken
+  try {
+    fixture.session.refreshToken = ''
+    await startAccount()
+    expect(fixture.refresh).not.toHaveBeenCalled()
+    expect(fixture.handlers.get('account:session')!()).toEqual({
+      loggedIn: false,
+      sessionIssue: 'expired',
+    })
+  } finally {
+    fixture.session.refreshToken = saved
   }
 })
