@@ -19,6 +19,7 @@ import type { I18n, StringKey } from './locale'
 import {
   useAccount,
   accountAiPendingText,
+  accountSharedWallet,
   accountMcpBalanceText,
   accountMcpWalletOpened,
   type AccountApi,
@@ -485,7 +486,7 @@ function AccountEntry({ account }: { account: AccountApi }) {
   return (
     <div className="account-entry" ref={menuWrapRef}>
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
-      {loggedIn ? (
+      {loggedIn && !account.session?.sessionIssue ? (
         <>
           <button
             className="account-btn"
@@ -526,7 +527,7 @@ function AccountEntry({ account }: { account: AccountApi }) {
                   {t('accountAiPending')} · {aiPending}
                 </div>
               )}
-              {(mcpOpened === false || mcpBalance !== null) && (
+              {!accountSharedWallet(usage) && (mcpOpened === false || mcpBalance !== null) && (
                 <div className="account-menu-sub">
                   {mcpOpened === false
                     ? t('accountMcpNotOpened')
@@ -618,7 +619,7 @@ function AccountEntry({ account }: { account: AccountApi }) {
           </span>
         </button>
       )}
-      {!loggedIn && (
+      {(!loggedIn || account.session?.sessionIssue) && (
         <button className="account-btn account-settings-btn" onClick={() => setSettingsOpen(true)}>
           {t('settings')}
         </button>

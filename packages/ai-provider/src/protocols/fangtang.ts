@@ -27,6 +27,21 @@ function stringifyContent(value: unknown): string {
   return typeof value === 'string' ? value : JSON.stringify(value)
 }
 
+/** Classify only structured retrieval calls in this user turn, never document text. */
+function knowledgeAnswer(messages: AgentMessage[]): boolean {
+  for (const message of [...messages].reverse()) {
+    if (message.role === 'user') return false
+    if (
+      message.role === 'assistant' &&
+      message.toolCalls?.some(
+        (call) => call.name === 'search_knowledge' || call.name === 'read_knowledge_source',
+      )
+    )
+      return true
+  }
+  return false
+}
+
 /** site contract: capability + flat message list (system folded in first) */
 function siteMessages(system: string, messages: AgentMessage[]): Array<Record<string, unknown>> {
   const out: Array<Record<string, unknown>> = [{ role: 'system', content: system }]
@@ -103,7 +118,7 @@ async function fangtangTurn(
   // double-billing when the same key is retried, so it must survive any
   // later retry of THIS request — generated here, once.
   const idempotencyKey = crypto.randomUUID()
-  const response = await aiFetch(baseUrl.replace(/\/+$/, ''), {
+  const requestInit = {
     method: 'POST',
     signal: wd.signal,
     headers: {
@@ -112,7 +127,8 @@ async function fangtangTurn(
       'idempotency-key': idempotencyKey,
     },
     body: JSON.stringify({
-      capability: 'chat',
+      billingConfirmed: true,
+      capability: knowledgeAnswer(messages) ? 'knowledge_qa' : 'chat',
       ...(aiRunId ? { aiRunId } : {}),
       messages: siteMessages(system, messages),
       ...(tools.length > 0
@@ -124,7 +140,8 @@ async function fangtangTurn(
           }
         : {}),
     }),
-  })
+  }
+  const response = await aiFetch(baseUrl.replace(/\/+$/, ''), requestInit)
   // headers arrived: ping the renderer watchdog too, or a slow first chunk could trip it
   onBytes()
   if (!response.ok || !response.body) {

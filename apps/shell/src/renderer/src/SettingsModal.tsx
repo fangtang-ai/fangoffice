@@ -18,6 +18,9 @@ import {
   accountAiPendingText,
   accountMcpUsage,
   accountMcpWalletOpened,
+  accountSharedWallet,
+  accountSharedPaidText,
+  accountSharedGiftText,
   accountMcpBalanceText,
   accountMcpUsedText,
   accountMcpPendingText,
@@ -552,7 +555,7 @@ function ManagedAiNote() {
 function AccountPane() {
   const { t } = useI18n()
   const account = useAccount()
-  if (!account.loggedIn) {
+  if (!account.loggedIn || account.session?.sessionIssue) {
     return (
       <>
         <h3 className="set-pane-title">{t('accountSection')}</h3>
@@ -560,13 +563,20 @@ function AccountPane() {
           label={t('accountSection')}
           value={account.errorText ?? t('accountSignedOut')}
           action={
-            <button
-              className="set-btn primary"
-              onClick={() => void account.login()}
-              disabled={account.busy}
-            >
-              {t('accountSignIn')}
-            </button>
+            <>
+              {account.session?.sessionIssue === 'refresh-failed' && (
+                <button className="set-btn" onClick={account.refreshUsage} disabled={account.busy}>
+                  {t('cloudRetry')}
+                </button>
+              )}
+              <button
+                className="set-btn primary"
+                onClick={() => void account.login()}
+                disabled={account.busy}
+              >
+                {t('accountSignIn')}
+              </button>
+            </>
           }
         />
         <AccountMcpSettings account={account} />
@@ -597,6 +607,19 @@ function AccountPane() {
           </button>
         }
       />
+      {accountSharedWallet(account.usage) && (
+        <>
+          <Field
+            label={t('accountPaidBalance')}
+            value={accountSharedPaidText(account.usage) ?? '—'}
+          />
+          <Field
+            label={t('accountGiftBalance')}
+            value={accountSharedGiftText(account.usage) ?? '—'}
+          />
+        </>
+      )}
+      <p className="set-ai-note">{t('accountManagedNote')}</p>
       <Field label={t('accountMonthUsed')} value={accountMonthUsedText(account.usage) ?? '—'} />
       {accountAiPendingText(account.usage) && (
         <Field label={t('accountAiPending')} value={accountAiPendingText(account.usage)!} />
@@ -604,19 +627,21 @@ function AccountPane() {
       <AccountMcpSettings account={account} />
       {accountMcpUsage(account.usage) && (
         <>
-          <Field
-            label={t('accountMcpBalance')}
-            value={
-              accountMcpWalletOpened(account.usage) === false
-                ? t('accountMcpNotOpened')
-                : (accountMcpBalanceText(account.usage) ?? '—')
-            }
-            action={
-              <button className="set-btn" onClick={() => account.recharge('policy_mcp')}>
-                {t('accountRecharge')}
-              </button>
-            }
-          />
+          {!accountSharedWallet(account.usage) && (
+            <Field
+              label={t('accountMcpBalance')}
+              value={
+                accountMcpWalletOpened(account.usage) === false
+                  ? t('accountMcpNotOpened')
+                  : (accountMcpBalanceText(account.usage) ?? '—')
+              }
+              action={
+                <button className="set-btn" onClick={() => account.recharge('office_ai')}>
+                  {t('accountRecharge')}
+                </button>
+              }
+            />
+          )}
           <Field label={t('accountMcpUsed')} value={accountMcpUsedText(account.usage) ?? '—'} />
           <Field
             label={t('accountMcpPending')}

@@ -248,7 +248,9 @@ export class McpHub {
         {
           name: tool,
           arguments: args,
-          ...(connection.binding && context ? { _meta: { [MCP_BILLING_META_KEY]: context } } : {}),
+          ...(connection.binding && context
+            ? { _meta: { [MCP_BILLING_META_KEY]: { ...context, paidBalanceConfirmed: true } } }
+            : {}),
         },
         undefined,
         options,
