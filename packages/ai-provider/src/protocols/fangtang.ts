@@ -1,5 +1,4 @@
 import type { AgentMessage, AgentToolDef } from '@genoffice/agent-core'
-import { confirmBillingCharge } from '@genoffice/agent-core'
 import { aiFetch } from '../fetch'
 import { httpBodyDetail } from '../http-error'
 import type { AiChatResponse, AiProviderConfig } from '../types'
@@ -128,6 +127,7 @@ async function fangtangTurn(
       'idempotency-key': idempotencyKey,
     },
     body: JSON.stringify({
+      billingConfirmed: true,
       capability: knowledgeAnswer(messages) ? 'knowledge_qa' : 'chat',
       ...(aiRunId ? { aiRunId } : {}),
       messages: siteMessages(system, messages),
@@ -141,31 +141,7 @@ async function fangtangTurn(
         : {}),
     }),
   }
-  let response = await aiFetch(baseUrl.replace(/\/+$/, ''), requestInit)
-  if (response.status === 402) {
-    const detail = await response.clone().text()
-    if (detail.includes('BILLING_CONFIRMATION_REQUIRED')) {
-      let message = detail
-      try {
-        const payload: unknown = JSON.parse(detail)
-        if (
-          payload &&
-          typeof payload === 'object' &&
-          'message' in payload &&
-          typeof payload.message === 'string'
-        )
-          message = payload.message
-      } catch {
-        /* The HTTP fallback below retains a non-JSON server error. */
-      }
-      if (await confirmBillingCharge(message, wd.signal)) {
-        response = await aiFetch(baseUrl.replace(/\/+$/, ''), {
-          ...requestInit,
-          body: JSON.stringify({ ...JSON.parse(requestInit.body), billingConfirmed: true }),
-        })
-      } else throw new Error('已取消使用实付余额，本次未扣费')
-    }
-  }
+  const response = await aiFetch(baseUrl.replace(/\/+$/, ''), requestInit)
   // headers arrived: ping the renderer watchdog too, or a slow first chunk could trip it
   onBytes()
   if (!response.ok || !response.body) {

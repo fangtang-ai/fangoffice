@@ -31,7 +31,7 @@ export const strings = {
     accountRechargeChanged: '充值期间登录账号已切换，余额为当前账号的实际数据。',
     accountLowBalance: '余额不足，充值后可继续使用 AI 功能',
     accountManagedNote:
-      'Office AI、知识库问答、MCP 和知识库扩容共用余额，分别计价和记账。赠额优先，动用实付余额前确认费用上限。',
+      'Office AI、知识库问答、MCP 和知识库扩容共用余额，分别计价和记账。优先使用赠额，超出部分按实际用量从实付余额自动扣除。',
     // Sidebar navigation
     navRecent: '最近',
     navStarred: '收藏',
@@ -227,7 +227,7 @@ export const strings = {
       'The signed-in account changed during recharge; balances reflect the current account.',
     accountLowBalance: 'Balance is low — top up to keep using AI features',
     accountManagedNote:
-      'Office AI, knowledge Q&A, MCP and storage purchases share one balance. Each service is priced separately.',
+      'Office AI, knowledge Q&A, MCP and storage purchases share one balance. Services are priced separately. Usage is automatically charged to gift credit first, then paid balance.',
     navRecent: 'Recent',
     navStarred: 'Starred',
     cloudSearchPlaceholder: 'Search {n} projects…',
@@ -1435,14 +1435,17 @@ export const strings = {
       'เปิดโดยค่าเริ่มต้น AI ใช้ MCP ตามความจำเป็นและคิดเงินจากกระเป๋า MCP แยกต่างหาก การปิดไม่กระทบแชต AI หรือ MCP อื่น',
     accountMcpLoginHint: 'เข้าสู่ระบบ Fangtang เพื่อใช้งาน',
     accountMcpSettingFailed: 'อัปเดตการตั้งค่า MCP ไม่สำเร็จ โปรดลองอีกครั้ง',
-    accountMcpInsufficient: 'ยอด MCP ที่ใช้ได้ไม่พอ เติมกระเป๋า MCP แล้วเริ่มใหม่ ระบบจะไม่ลองซ้ำอัตโนมัติ',
+    accountMcpInsufficient:
+      'ยอด MCP ที่ใช้ได้ไม่พอ เติมกระเป๋า MCP แล้วเริ่มใหม่ ระบบจะไม่ลองซ้ำอัตโนมัติ',
     accountMcpBalance: 'ยอดคงเหลือ MCP',
     accountMcpUsed: 'MCP ใช้ไปเดือนนี้',
     accountMcpPending: 'MCP รอเก็บ',
     accountMcpNotOpened: 'ยังไม่เปิดใช้กระเป๋า MCP',
-    accountRechargeChanged: 'บัญชีที่ล็อกอินเปลี่ยนระหว่างการเติมเงิน ยอดเงินแสดงข้อมูลจริงของบัญชีปัจจุบัน',
+    accountRechargeChanged:
+      'บัญชีที่ล็อกอินเปลี่ยนระหว่างการเติมเงิน ยอดเงินแสดงข้อมูลจริงของบัญชีปัจจุบัน',
     accountLowBalance: 'ยอดคงเหลือต่ำ เติมเงินเพื่อใช้ฟีเจอร์ AI ต่อได้',
-    accountManagedNote: 'ลงชื่อเข้าใช้บัญชี Fangtang แล้ว — แชทจะถูกเรียกเก็บเงินตามการใช้งานจากยอดคงเหลือ',
+    accountManagedNote:
+      'ลงชื่อเข้าใช้บัญชี Fangtang แล้ว — แชทจะถูกเรียกเก็บเงินตามการใช้งานจากยอดคงเหลือ',
     // Sidebar navigation
     navRecent: 'ล่าสุด',
     navStarred: 'รายการโปรด',
@@ -1530,10 +1533,12 @@ export const strings = {
     newProject: 'โปรเจ็กต์ใหม่',
     projectName: 'ชื่อโปรเจ็กต์',
     deleteProject: 'ลบโปรเจ็กต์…',
-    deleteProjectConfirm: 'ลบโปรเจ็กต์นี้หรือไม่\nไฟล์ในโปรเจ็กต์จะกลับไปยัง "โปรเจ็กต์เริ่มต้น" และจะไม่สูญหาย',
+    deleteProjectConfirm:
+      'ลบโปรเจ็กต์นี้หรือไม่\nไฟล์ในโปรเจ็กต์จะกลับไปยัง "โปรเจ็กต์เริ่มต้น" และจะไม่สูญหาย',
     projMoreActions: 'การดำเนินการเพิ่มเติมสำหรับ {name}',
     defaultProject: 'โปรเจ็กต์เริ่มต้น',
-    projEmpty: 'เก็บเอกสารที่เกี่ยวข้องไว้ในโปรเจ็กต์เดียวกัน — ประวัติการสนทนา AI จะสะสมตามโปรเจ็กต์',
+    projEmpty:
+      'เก็บเอกสารที่เกี่ยวข้องไว้ในโปรเจ็กต์เดียวกัน — ประวัติการสนทนา AI จะสะสมตามโปรเจ็กต์',
     projEmptyHint: 'สร้างไฟล์ใหม่ หรือคลิกขวาที่ไฟล์ล่าสุดแล้วเลือก "ย้ายไปยังโปรเจ็กต์"',
     timelineCount: '{n} รายการ',
     timelineCountOne: '{n} รายการ',
@@ -1571,7 +1576,8 @@ export const strings = {
     setAiKeyHint: 'จัดเก็บไว้ในเครื่องนี้เท่านั้น',
     setAiBaseUrl: 'Base URL',
     setAiBaseUrlHint: 'เว้นว่างเพื่อใช้ปลายทางอย่างเป็นทางการ',
-    setAiByokNote: 'ลงชื่อเข้าใช้บัญชี Fangtang เพื่อใช้ AI — คิดค่าบริการตามการใช้งานจากยอดคงเหลือ ไม่ต้องตั้งค่า',
+    setAiByokNote:
+      'ลงชื่อเข้าใช้บัญชี Fangtang เพื่อใช้ AI — คิดค่าบริการตามการใช้งานจากยอดคงเหลือ ไม่ต้องตั้งค่า',
     setAiSave: 'บันทึก',
     setAiSaved: 'บันทึกแล้ว',
     setAiTest: 'ทดสอบการเชื่อมต่อ',
@@ -3416,7 +3422,8 @@ export const strings = {
     accountRechargeChanged:
       'रिचार्ज के दौरान लॉग-इन खाता बदल गया; शेष राशि वर्तमान खाते का वास्तविक डेटा दिखाती है।',
     accountLowBalance: 'बैलेंस कम है — AI सुविधाएँ जारी रखने के लिए रिचार्ज करें',
-    accountManagedNote: 'Fangtang खाते में साइन इन हैं — चैट का बिल उपयोग के अनुसार बैलेंस से लगेगा।',
+    accountManagedNote:
+      'Fangtang खाते में साइन इन हैं — चैट का बिल उपयोग के अनुसार बैलेंस से लगेगा।',
     navRecent: 'हाल के',
     navStarred: 'तारांकित',
     cloudSearchPlaceholder: '{n} प्रोजेक्ट खोजें…',
@@ -3485,7 +3492,8 @@ export const strings = {
     rename: 'नाम बदलें',
     duplicate: 'प्रतिलिपि बनाएँ',
     renameFailed: 'नाम बदलने में विफल',
-    emptyStarred: 'कोई तारांकित फ़ाइल नहीं — फ़ाइल की पंक्ति पर कर्सर ले जाएँ और तारे पर क्लिक करें।',
+    emptyStarred:
+      'कोई तारांकित फ़ाइल नहीं — फ़ाइल की पंक्ति पर कर्सर ले जाएँ और तारे पर क्लिक करें।',
     emptyRecent: 'कोई हालिया फ़ाइल नहीं — शुरू करने के लिए कोई फ़ाइल बनाएँ या खोलें।',
     emptyFiltered: 'इस प्रकार की कोई फ़ाइल नहीं है।',
     deleteModalTitle: 'फ़ाइलें हटाएँ',
@@ -3501,8 +3509,10 @@ export const strings = {
       'यह प्रोजेक्ट हटाएँ?\nइसकी फ़ाइलें "डिफ़ॉल्ट प्रोजेक्ट" में वापस चली जाएँगी और खोएँगी नहीं।',
     projMoreActions: '{name} के लिए अधिक कार्रवाइयाँ',
     defaultProject: 'डिफ़ॉल्ट प्रोजेक्ट',
-    projEmpty: 'संबंधित दस्तावेज़ों को एक ही प्रोजेक्ट में रखें — AI चैट इतिहास प्रोजेक्ट के अनुसार जमा होता है।',
-    projEmptyHint: 'कोई फ़ाइल बनाएँ, या किसी हालिया फ़ाइल पर राइट-क्लिक करके "प्रोजेक्ट में ले जाएँ" चुनें।',
+    projEmpty:
+      'संबंधित दस्तावेज़ों को एक ही प्रोजेक्ट में रखें — AI चैट इतिहास प्रोजेक्ट के अनुसार जमा होता है।',
+    projEmptyHint:
+      'कोई फ़ाइल बनाएँ, या किसी हालिया फ़ाइल पर राइट-क्लिक करके "प्रोजेक्ट में ले जाएँ" चुनें।',
     timelineCount: '{n} आइटम',
     timelineCountOne: '{n} आइटम',
     timelineEmpty: 'इस प्रोजेक्ट में अभी तक कोई AI बातचीत नहीं है।',
@@ -3571,7 +3581,8 @@ export const strings = {
     onbStepAria: 'कुल {total} में से पृष्ठ {n}',
     onbTitle3: 'सभी के लिए मुफ़्त',
     onbBody3: 'कोई लाइसेंस शुल्क नहीं। कोई विज्ञापन नहीं। कोई वॉटरमार्क नहीं।',
-    onbNote3: 'AI चैट का बिल उपयोग के अनुसार लगता है; उपयोग और बैलेंस सेटिंग्स में देखे जा सकते हैं।',
+    onbNote3:
+      'AI चैट का बिल उपयोग के अनुसार लगता है; उपयोग और बैलेंस सेटिंग्स में देखे जा सकते हैं।',
     onbBack: 'वापस',
   },
   'zh-TW': {

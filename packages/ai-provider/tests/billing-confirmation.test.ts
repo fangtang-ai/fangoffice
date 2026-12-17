@@ -1,10 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { setBillingApprovalHandler } from '@genoffice/agent-core'
 import { streamForProvider } from '../src/stream'
 import { okResponse, sseStream } from './test-utils'
 afterEach(() => {
   vi.unstubAllGlobals()
-  setBillingApprovalHandler(undefined)
 })
 const config = {
   apiKey: 'token',
@@ -17,10 +15,9 @@ const refusal = () =>
     { success: false, message: 'BILLING_CONFIRMATION_REQUIRED 本次上限¥0.50' },
     { status: 402 },
   )
-it('批准实付后保留幂等键；取消时不再次调用服务端', async () => {
+it('托管 AI 单次请求按量结算，拒付时不重发', async () => {
   const network = vi
     .fn()
-    .mockResolvedValueOnce(refusal())
     .mockResolvedValueOnce(
       okResponse(
         sseStream([
@@ -30,7 +27,6 @@ it('批准实付后保留幂等键；取消时不再次调用服务端', async (
       ),
     )
   vi.stubGlobal('fetch', network)
-  setBillingApprovalHandler(async () => true)
   await streamForProvider(
     'fangtang',
     config,
@@ -40,13 +36,11 @@ it('批准实付后保留幂等键；取消时不再次调用服务端', async (
     4096,
     cb(),
   )
-  expect(network).toHaveBeenCalledTimes(2)
-  const first = network.mock.calls[0][1],
-    second = network.mock.calls[1][1]
-  expect(first.headers['idempotency-key']).toBe(second.headers['idempotency-key'])
-  expect(JSON.parse(second.body).billingConfirmed).toBe(true)
+  expect(network).toHaveBeenCalledTimes(1)
+  const first = network.mock.calls[0][1]
+  expect(first.headers['idempotency-key']).toBeTruthy()
+  expect(JSON.parse(first.body).billingConfirmed).toBe(true)
   network.mockReset().mockResolvedValue(refusal())
-  setBillingApprovalHandler(async () => false)
   await expect(
     streamForProvider(
       'fangtang',
@@ -57,6 +51,6 @@ it('批准实付后保留幂等键；取消时不再次调用服务端', async (
       4096,
       cb(),
     ),
-  ).rejects.toThrow('取消')
+  ).rejects.toThrow()
   expect(network).toHaveBeenCalledTimes(1)
 })

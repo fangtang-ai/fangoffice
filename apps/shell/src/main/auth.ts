@@ -7,8 +7,7 @@
  * auth-oidc.ts so it unit-tests without Electron.
  */
 
-import { BrowserWindow, app, ipcMain, safeStorage, shell, dialog } from 'electron'
-import { setBillingApprovalHandler } from '@genoffice/agent-core'
+import { BrowserWindow, app, ipcMain, safeStorage, shell } from 'electron'
 import { readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { appendFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -558,21 +557,6 @@ async function recordAccountAiEndpointOutcome(outcome: string): Promise<void> {
 }
 
 export function registerAccountIpc(): void {
-  setBillingApprovalHandler(async (message, signal) => {
-    const owner = getAccountUserId()
-    if (!owner || signal?.aborted) return false
-    const result = await dialog.showMessageBox({
-      type: 'question',
-      title: '方塘Office · 费用确认',
-      message: '本次需要使用实付余额',
-      detail: message,
-      buttons: ['确认使用实付余额', '取消'],
-      defaultId: 1,
-      cancelId: 1,
-      noLink: true,
-    })
-    return result.response === 0 && owner === getAccountUserId() && !signal?.aborted
-  })
   setAccountManagedDefaultsLoader(applyAccountAiEndpoint)
   // the fangtang billing proxy authenticates with the user's live Logto access
   // token; the ai:stream handlers (docs bundle, same process) read it per request
