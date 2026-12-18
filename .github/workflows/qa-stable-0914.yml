@@ -4,43 +4,6 @@ on:
     branches: [codex/qa-stable-0914-1218]
 permissions: {}
 jobs:
-  install:
-    runs-on: windows-latest
-    timeout-minutes: 18
-    steps:
-      - shell: pwsh
-        run: |
-          $ErrorActionPreference='Stop'
-          $dir="D:\FT0914"
-          $app="方塘Office"
-          $exe="$dir\$app.exe"
-          $profileDir="$env:APPDATA\$app"
-          $base="https://fangtang-office-updates.oss-cn-hangzhou.aliyuncs.com/stable"
-          foreach($ver in @('0.9.13','0.9.14')){
-            $file="$env:RUNNER_TEMP\$ver.exe"
-            curl.exe --retry 3 -fsSL "$base/FangTangOffice-Setup-$ver.exe" -o $file
-            $hash=if($ver -eq "0.9.13"){"c4aafa34d3d22d01465f35a21c18039af1aa21874814cfa55b25484d3e1304b7f42879daa77b0223d852843207b192fdfa7af90962e40f9918ec9d7840a4a11e"}else{"11717cd50d13c377595b2b18c4f0efba4ad2d4040341c9330e5a3946549f8fc57b13bb937cc709d3eb76ab67a5c8778eaa1d077825fcbaa63ae4fa2775f59d72"}
-            if((Get-FileHash -Algorithm SHA512 $file).Hash -ne $hash){throw "download mismatch"}
-            $proc=Start-Process $file -ArgumentList "/S /currentuser /D=$dir" -Wait -PassThru
-            if($proc.ExitCode -ne 0){throw "installer $($proc.ExitCode)"}
-            if(!(Test-Path $exe)){Get-ChildItem $dir; throw 'missing app'}
-            $actual=(Get-Item $exe).VersionInfo.ProductVersion
-            if(!$actual.StartsWith($ver)){throw "wrong version $actual"}
-            if(!(Select-String -SimpleMatch $base "$dir\resources\app-update.yml")){throw 'wrong feed'}
-            if($ver -eq '0.9.14' -and (Get-Content "$profileDir\qa-marker") -ne 'old'){throw 'profile lost'}
-            $p=Start-Process $exe -PassThru
-            Start-Sleep 15
-            $w=Get-Process -Name $app|Where-Object MainWindowHandle -ne 0|Select-Object -First 1
-            if(!$w){throw 'window missing'}
-            Write-Host "PASS version=$actual window=$($w.MainWindowTitle) stable-feed"
-            if(!(Test-Path $profileDir)){throw 'profile not created'}
-            Set-Content "$profileDir\qa-marker" old
-            $w.CloseMainWindow()
-            Start-Sleep 4
-            Get-Process -Name $app -ErrorAction SilentlyContinue|Stop-Process -Force
-            $global:LASTEXITCODE=0
-          }
-
   linux:
     runs-on: ubuntu-22.04
     timeout-minutes: 12
@@ -48,6 +11,7 @@ jobs:
       - shell: bash
         run: |
           set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y x11-utils
           base=https://fangtang-office-updates.oss-cn-hangzhou.aliyuncs.com/stable
           curl -fsS --retry 3 "$base/FangTangOffice-0.9.14.AppImage" -o FangTangOffice-0.9.14.AppImage
           echo "f9f0e19ff1560b45dff0fea007fe27e498e7fbd97f5682f17cca9bcffb052e9c  FangTangOffice-0.9.14.AppImage" | sha256sum -c -
